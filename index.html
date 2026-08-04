@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Funcionários</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --slate:#1c2530;
+    --slate-2:#28333f;
+    --paper:#f4f2ec;
+    --line: #cfd6b8;
+    --green:#3f6b4f;
+    --green-deep:#2c4d38;
+    --red:#a83e3e;
+    --amber:#b8863a;
+    --muted:#6d7a72;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--slate);
+    font-family:'Inter', sans-serif;
+    color:var(--slate);
+    min-height:100vh;
+  }
+  .app{ max-width:980px; margin:0 auto; padding:28px 18px 60px; }
+
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:22px;
+    padding-bottom:16px;
+    border-bottom:1px solid rgba(244,242,236,0.15);
+  }
+  header h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:24px;
+    color:var(--paper);
+    margin:0;
+  }
+  header .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:rgba(244,242,236,0.5);
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns:240px 1fr;
+    gap:18px;
+    align-items:start;
+  }
+  @media (max-width:720px){
+    .layout{ grid-template-columns:1fr; }
+  }
+
+  .panel{
+    background:var(--paper);
+    border-radius:10px;
+    padding:16px;
+  }
+
+  /* --- employee list --- */
+  .emp-add{
+    display:flex;
+    gap:6px;
+    margin-bottom:12px;
+  }
+  .emp-add input{
+    flex:1;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:8px 10px;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+  }
+  .emp-add button{
+    background:var(--green);
+    color:var(--paper);
+    border:none;
+    border-radius:6px;
+    padding:0 12px;
+    font-weight:600;
+    cursor:pointer;
+    font-size:14px;
+  }
+  .emp-add button:hover{ background:var(--green-deep); }
+
+  .emp-list{ display:flex; flex-direction:column; gap:6px; }
+  .emp-item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:10px 12px;
+    border-radius:8px;
+    cursor:pointer;
+    border:1px solid transparent;
+  }
+  .emp-item:hover{ background:rgba(63,107,79,0.08); }
+  .emp-item.active{
+    background:var(--green);
+    color:var(--paper);
+  }
+  .emp-item .name{ font-weight:600; font-size:14px; }
+  .emp-item .total{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    opacity:0.85;
+  }
+  .emp-item .del{
+    background:none; border:none; cursor:pointer;
+    font-size:13px; opacity:0.5; padding:0 2px;
+  }
+  .emp-item .del:hover{ opacity:1; }
+  .emp-item.active .del{ color:var(--paper); }
+
+  .empty-note{
+    font-size:13px;
+    color:var(--muted);
+    text-align:center;
+    padding:20px 6px;
+  }
+
+  /* --- main panel --- */
+  .main-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:16px;
+  }
+  .main-head h2{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:20px;
+    margin:0;
+  }
+  .total-badge{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    background:var(--slate);
+    color:var(--paper);
+    padding:8px 14px;
+    border-radius:20px;
+  }
+  .total-badge b{ color:#e8c98a; font-size:15px; }
+
+  .entry-form{
+    display:grid;
+    grid-template-columns:120px 1fr 110px 120px auto;
+    gap:8px;
+    margin-bottom:18px;
+  }
+  @media (max-width:640px){
+    .entry-form{ grid-template-columns:1fr 1fr; }
+  }
+  .entry-form input, .entry-form select{
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:8px 9px;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    width:100%;
+  }
+  .entry-form button{
+    background:var(--slate);
+    color:var(--paper);
+    border:none;
+    border-radius:6px;
+    padding:0 14px;
+    font-weight:600;
+    cursor:pointer;
+    font-size:13px;
+  }
+  .entry-form button:hover{ background:var(--slate-2); }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  thead th{
+    text-align:left;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--muted);
+    border-bottom:1px solid var(--line);
+    padding:6px 8px;
+  }
+  tbody td{
+    padding:9px 8px;
+    border-bottom:1px solid rgba(0,0,0,0.06);
+    vertical-align:middle;
+  }
+  .badge-type{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    padding:2px 8px;
+    border-radius:10px;
+    color:#fff;
+  }
+  .badge-gasto{ background:var(--amber); }
+  .badge-vale{ background:var(--red); }
+  .val-cell{ font-family:'IBM Plex Mono', monospace; font-weight:600; text-align:right; }
+  .row-del{
+    background:none; border:none; cursor:pointer; opacity:0.4; font-size:14px;
+  }
+  .row-del:hover{ opacity:1; }
+
+  .actions-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:18px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .btn-close{
+    background:var(--green);
+    color:var(--paper);
+    border:none;
+    border-radius:6px;
+    padding:10px 16px;
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .btn-close:hover{ background:var(--green-deep); }
+  .btn-close:disabled{ opacity:0.4; cursor:default; }
+
+  .hist-toggle{
+    background:none; border:none;
+    color:var(--muted);
+    font-size:12px;
+    cursor:pointer;
+    text-decoration:underline;
+  }
+
+  .history{ margin-top:20px; display:none; }
+  .history.show{ display:block; }
+  .history h3{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:14px;
+    margin-bottom:10px;
+    color:var(--muted);
+  }
+  .hist-block{
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 12px;
+    margin-bottom:8px;
+  }
+  .hist-block .hist-head{
+    display:flex; justify-content:space-between;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+
+  .toast{
+    position:fixed;
+    bottom:20px; left:50%;
+    transform:translateX(-50%);
+    background:var(--slate);
+    color:var(--paper);
+    font-size:13px;
+    padding:10px 18px;
+    border-radius:20px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease;
+  }
+  .toast.show{ opacity:1; }
+
+  .reset-link{
+    display:block;
+    text-align:center;
+    margin-top:24px;
+    font-size:11px;
+    color:rgba(244,242,236,0.35);
+    cursor:pointer;
+  }
+  .reset-link:hover{ color:rgba(244,242,236,0.6); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Controle de Funcionários</h1>
+    <div class="tag" id="loadStatus">carregando dados salvos...</div>
+  </header>
+
+  <div class="layout">
+    <div class="panel">
+      <div class="emp-add">
+        <input id="newEmpName" type="text" placeholder="Nome do funcionário">
+        <button id="addEmpBtn">+</button>
+      </div>
+      <div class="emp-list" id="empList"></div>
+      <div class="empty-note" id="empEmpty" style="display:none">Nenhum funcionário ainda. Adicione um acima.</div>
+    </div>
+
+    <div class="panel" id="mainPanel" style="display:none">
+      <div class="main-head">
+        <h2 id="empName">—</h2>
+        <div class="total-badge">a descontar: <b id="totalVal">R$ 0,00</b></div>
+      </div>
+
+      <form class="entry-form" id="entryForm">
+        <input type="date" id="fDate" required>
+        <input type="text" id="fDesc" placeholder="Descrição (ex: almoço, vale)" required>
+        <select id="fType">
+          <option value="gasto">Gasto</option>
+          <option value="vale">Vale</option>
+        </select>
+        <input type="number" id="fValue" placeholder="Valor" step="0.01" min="0" required>
+        <button type="submit">Adicionar</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr><th>Data</th><th>Descrição</th><th>Tipo</th><th style="text-align:right">Valor</th><th></th></tr>
+        </thead>
+        <tbody id="entryBody"></tbody>
+      </table>
+      <div class="empty-note" id="entryEmpty" style="display:none">Nenhum lançamento nesta semana ainda.</div>
+
+      <div class="actions-row">
+        <button class="btn-close" id="closeBtn">Fechar pagamento e zerar</button>
+        <button class="hist-toggle" id="histToggle">ver histórico de pagamentos ▾</button>
+      </div>
+
+      <div class="history" id="historyBox">
+        <h3>Histórico de fechamentos</h3>
+        <div id="histList"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="noSelPanel">
+      <div class="empty-note">Selecione ou adicione um funcionário para começar a lançar gastos e vales.</div>
+    </div>
+  </div>
+
+  <div class="reset-link" id="resetLink">apagar todos os dados</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'controle-funcionarios-data';
+let data = { employees: [], entries: [] }; // entries: {id, empId, date, desc, type, value, paid, closedAt}
+let activeEmpId = null;
+
+const empList = document.getElementById('empList');
+const empEmpty = document.getElementById('empEmpty');
+const mainPanel = document.getElementById('mainPanel');
+const noSelPanel = document.getElementById('noSelPanel');
+const empNameEl = document.getElementById('empName');
+const totalValEl = document.getElementById('totalVal');
+const entryBody = document.getElementById('entryBody');
+const entryEmpty = document.getElementById('entryEmpty');
+const closeBtn = document.getElementById('closeBtn');
+const historyBox = document.getElementById('historyBox');
+const histList = document.getElementById('histList');
+const toast = document.getElementById('toast');
+const loadStatus = document.getElementById('loadStatus');
+
+function fmt(v){
+  return 'R$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(()=> toast.classList.remove('show'), 1800);
+}
+
+async function save(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(data), false);
+  }catch(e){
+    showToast('Não consegui salvar — verifique a conexão.');
+  }
+}
+
+async function load(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if(res && res.value){
+      data = JSON.parse(res.value);
+    }
+    loadStatus.textContent = 'dados salvos automaticamente';
+  }catch(e){
+    loadStatus.textContent = 'começando do zero';
+  }
+  render();
+}
+
+function render(){
+  renderEmpList();
+  if(activeEmpId && data.employees.find(e => e.id === activeEmpId)){
+    mainPanel.style.display = '';
+    noSelPanel.style.display = 'none';
+    renderMain();
+  }else{
+    mainPanel.style.display = 'none';
+    noSelPanel.style.display = '';
+  }
+}
+
+function empTotal(empId){
+  return data.entries
+    .filter(e => e.empId === empId && !e.paid)
+    .reduce((s,e) => s + Number(e.value), 0);
+}
+
+function renderEmpList(){
+  empList.innerHTML = '';
+  empEmpty.style.display = data.employees.length ? 'none' : '';
+  for(const emp of data.employees){
+    const item = document.createElement('div');
+    item.className = 'emp-item' + (emp.id === activeEmpId ? ' active' : '');
+    item.innerHTML = `
+      <div>
+        <div class="name">${escapeHtml(emp.name)}</div>
+        <div class="total">${fmt(empTotal(emp.id))}</div>
+      </div>
+      <button class="del" title="Remover funcionário">✕</button>
+    `;
+    item.addEventListener('click', (ev) => {
+      if(ev.target.classList.contains('del')) return;
+      activeEmpId = emp.id;
+      render();
+    });
+    item.querySelector('.del').addEventListener('click', async () => {
+      if(!confirm(`Remover ${emp.name}? Isso também apaga o histórico dele.`)) return;
+      data.employees = data.employees.filter(e => e.id !== emp.id);
+      data.entries = data.entries.filter(e => e.empId !== emp.id);
+      if(activeEmpId === emp.id) activeEmpId = null;
+      await save();
+      render();
+    });
+    empList.appendChild(item);
+  }
+}
+
+function renderMain(){
+  const emp = data.employees.find(e => e.id === activeEmpId);
+  empNameEl.textContent = emp.name;
+  const unpaid = data.entries.filter(e => e.empId === activeEmpId && !e.paid)
+    .sort((a,b) => b.date.localeCompare(a.date));
+  totalValEl.textContent = fmt(empTotal(activeEmpId));
+  closeBtn.disabled = unpaid.length === 0;
+
+  entryBody.innerHTML = '';
+  entryEmpty.style.display = unpaid.length ? 'none' : '';
+  for(const en of unpaid){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${formatDate(en.date)}</td>
+      <td>${escapeHtml(en.desc)}</td>
+      <td><span class="badge-type ${en.type === 'gasto' ? 'badge-gasto' : 'badge-vale'}">${en.type === 'gasto' ? 'Gasto' : 'Vale'}</span></td>
+      <td class="val-cell">${fmt(en.value)}</td>
+      <td><button class="row-del" title="Excluir">✕</button></td>
+    `;
+    tr.querySelector('.row-del').addEventListener('click', async () => {
+      data.entries = data.entries.filter(e => e.id !== en.id);
+      await save();
+      render();
+    });
+    entryBody.appendChild(tr);
+  }
+
+  renderHistory(emp.id);
+}
+
+function renderHistory(empId){
+  const closures = {};
+  for(const en of data.entries.filter(e => e.empId === empId && e.paid)){
+    const key = en.closedAt;
+    if(!closures[key]) closures[key] = [];
+    closures[key].push(en);
+  }
+  const keys = Object.keys(closures).sort().reverse();
+  histList.innerHTML = keys.length ? '' : '<div class="empty-note">Nenhum fechamento ainda.</div>';
+  for(const key of keys){
+    const items = closures[key];
+    const total = items.reduce((s,e) => s + Number(e.value), 0);
+    const block = document.createElement('div');
+    block.className = 'hist-block';
+    block.innerHTML = `
+      <div class="hist-head"><span>fechado em ${formatDate(key)}</span><span>${fmt(total)}</span></div>
+      ${items.map(en => `<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0;">
+        <span>${formatDate(en.date)} — ${escapeHtml(en.desc)}</span><span>${fmt(en.value)}</span>
+      </div>`).join('')}
+    `;
+    histList.appendChild(block);
+  }
+}
+
+function formatDate(iso){
+  if(!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+document.getElementById('addEmpBtn').addEventListener('click', addEmployee);
+document.getElementById('newEmpName').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter') addEmployee();
+});
+async function addEmployee(){
+  const input = document.getElementById('newEmpName');
+  const name = input.value.trim();
+  if(!name) return;
+  const emp = { id: uid(), name };
+  data.employees.push(emp);
+  input.value = '';
+  activeEmpId = emp.id;
+  await save();
+  render();
+}
+
+document.getElementById('entryForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const date = document.getElementById('fDate').value;
+  const desc = document.getElementById('fDesc').value.trim();
+  const type = document.getElementById('fType').value;
+  const value = parseFloat(document.getElementById('fValue').value);
+  if(!date || !desc || isNaN(value) || value <= 0) return;
+  data.entries.push({ id: uid(), empId: activeEmpId, date, desc, type, value, paid: false, closedAt: null });
+  document.getElementById('fDesc').value = '';
+  document.getElementById('fValue').value = '';
+  await save();
+  render();
+  showToast('Lançamento adicionado');
+});
+
+closeBtn.addEventListener('click', async () => {
+  const emp = data.employees.find(e => e.id === activeEmpId);
+  const total = empTotal(activeEmpId);
+  if(!confirm(`Fechar pagamento de ${emp.name} no valor de ${fmt(total)}? Isso zera o total pendente dele.`)) return;
+  const now = new Date().toISOString().slice(0,10);
+  for(const en of data.entries){
+    if(en.empId === activeEmpId && !en.paid){
+      en.paid = true;
+      en.closedAt = now;
+    }
+  }
+  await save();
+  render();
+  showToast('Pagamento fechado');
+});
+
+document.getElementById('histToggle').addEventListener('click', () => {
+  historyBox.classList.toggle('show');
+  document.getElementById('histToggle').textContent =
+    historyBox.classList.contains('show') ? 'ocultar histórico ▴' : 'ver histórico de pagamentos ▾';
+});
+
+document.getElementById('resetLink').addEventListener('click', async () => {
+  if(!confirm('Isso apaga TODOS os funcionários e lançamentos salvos. Tem certeza?')) return;
+  data = { employees: [], entries: [] };
+  activeEmpId = null;
+  await save();
+  render();
+  showToast('Todos os dados foram apagados');
+});
+
+// default date field to today
+document.getElementById('fDate').valueAsDate = new Date();
+
+load();
+</script>
+</body>
+</html>
